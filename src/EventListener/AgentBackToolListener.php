@@ -56,7 +56,10 @@ class AgentBackToolListener implements ResetInterface
             return;
         }
 
-        $message->setBody(json_encode($this->agentBackTools->markAnsweredHere($call), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        // Marked on the body read as objects: an empty `arguments: {}` stays one.
+        $body = json_decode((string) $message->getBody(), false);
+        $marked = (object) $this->agentBackTools->markAnsweredHere(get_object_vars($body));
+        $message->setBody(json_encode($marked, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $this->pending[] = $message;
     }
 
