@@ -34,7 +34,10 @@ final class AgentCallPilotListener
             return;
         }
 
-        $call[self::KEY_TAB] = $conversation->getPilotTab();
-        $message->setBody(json_encode($call, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        // Read again as objects, not arrays: an empty `arguments: {}` written
+        // back as `[]` is a list to the page, not the arguments it was.
+        $body = json_decode((string) $message->getBody(), false);
+        $body->{self::KEY_TAB} = $conversation->getPilotTab();
+        $message->setBody(json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 }
