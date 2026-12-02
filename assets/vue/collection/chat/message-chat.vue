@@ -57,9 +57,11 @@ export default {
 
     // The tab the reader writes from becomes the one the agent acts in: its
     // calls are run here, only shown in the other tabs open on the
-    // conversation. Said before what they write, so the answer is this tab's.
+    // conversation. Said before what they write, so the answer is this tab's
+    // — with the tools of this page, the agent given them.
     async takePilot() {
-      const tab = this.app.services.agentTools?.tab?.id;
+      const agentTools = this.app.services.agentTools;
+      const tab = agentTools?.tab?.id;
 
       if (!this.conversationId || !tab) {
         return;
@@ -67,7 +69,7 @@ export default {
 
       await this.app.getServiceOrFail(ApiService).getClient().post({
         path: 'agent-conversation/pilot',
-        options: { json: { conversation: this.conversationId, tab } }
+        options: { json: { conversation: this.conversationId, tab, tools: agentTools.list() } }
       });
     },
 
@@ -112,12 +114,15 @@ export default {
           json: {
             conversation: this.conversationId,
             toolResult: {
-              // The tool run, not call_tool it went through: what reads the
-              // conversation back — a scenario folding old results — knows it.
-              tool: this.app.services.agentTools?.toolRunBy(call.name, call.arguments ?? {}) ?? call.name,
+              // The tool run by its own name: what reads the conversation
+              // back — a scenario folding old results — knows it.
+              tool: this.app.services.agentTools?.toolName(call.name) ?? call.name,
               callId,
               results
-            }
+            },
+            // The tools of the page answering — the one reached, after a
+            // navigation —: the agent is given them next.
+            tools: this.app.services.agentTools?.list() ?? null
           }
         }
       });

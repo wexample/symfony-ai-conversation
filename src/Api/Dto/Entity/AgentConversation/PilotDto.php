@@ -8,7 +8,7 @@ use Wexample\SymfonyApi\Api\Attribute\RequiredDtoProperty;
 use Wexample\SymfonyApi\Api\Dto\AbstractDto;
 use Wexample\SymfonyHelpers\Helper\VariableHelper;
 
-/** The conversation, and the browser tab the person writes to its agent from. */
+/** The conversation, the browser tab the person writes to its agent from, and the tools of its page. */
 class PilotDto extends AbstractDto
 {
     #[Type(VariableHelper::VARIABLE_TYPE_STRING)]
@@ -19,4 +19,8 @@ class PilotDto extends AbstractDto
     #[Length(min: 1, max: 64)]
     #[RequiredDtoProperty]
     public string $tab;
+
+    /** @var array<int, array<string, mixed>>|null The tools of the page written from, as it lists them. */
+    #[Type(VariableHelper::VARIABLE_TYPE_ARRAY)]
+    public ?array $tools = null;
 }

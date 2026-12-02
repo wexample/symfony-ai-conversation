@@ -9,7 +9,8 @@ use Wexample\SymfonyHelpers\Helper\VariableHelper;
 
 /**
  * What the page answers to a tool the agent called in a conversation: the
- * tool, the call it answers, the results.
+ * tool, the call it answers, the results — and the tools of the page
+ * answering.
  */
 class ToolResultDto extends AbstractDto
 {
@@ -21,4 +22,8 @@ class ToolResultDto extends AbstractDto
     #[Type(VariableHelper::VARIABLE_TYPE_ARRAY)]
     #[RequiredDtoProperty]
     public array $toolResult;
+
+    /** @var array<int, array<string, mixed>>|null The tools of the page answering — the one reached, after a navigation. */
+    #[Type(VariableHelper::VARIABLE_TYPE_ARRAY)]
+    public ?array $tools = null;
 }

@@ -18,7 +18,8 @@ use Wexample\SymfonyHelpers\Voter\AbstractEntityVoter;
 /**
  * The tab the person writes from becomes the one the agent acts in: said
  * before what they write is sent, so the calls it answers with are that
- * tab's (AgentConversation::$pilotTab).
+ * tab's (AgentConversation::$pilotTab) — with the tools of its page, the
+ * agent given them (AgentConversation::$pageTools).
  */
 #[Route(path: '_api/agent-conversation/', name: 'api_agent_conversation_')]
 #[ApiAccess(ApiAccess::CONTROLLER, "the conversation's voter")]
@@ -40,6 +41,11 @@ class PilotController extends AbstractApiController
         $this->denyAccessUnlessGranted(AbstractEntityVoter::EDIT, $conversation);
 
         $conversation->setPilotTab($pilotDto->tab);
+
+        if (null !== $pilotDto->tools) {
+            $conversation->setPageTools($pilotDto->tools);
+        }
+
         $entityManager->flush();
 
         return self::apiResponseSuccess();

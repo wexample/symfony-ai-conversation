@@ -46,6 +46,31 @@ abstract class AgentConversation extends Conversation
     #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
     protected ?string $pilotTab = null;
 
+    /**
+     * The tools of the page the agent acts in, as that page lists them
+     * (AgentToolsService.list()): sent with each message and each answer, the
+     * last kept, for the agent to be given them with the server's
+     * (AgentToolCatalogService).
+     *
+     * @var array<int, array<string, mixed>>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    protected ?array $pageTools = null;
+
+    /** @return array<int, array<string, mixed>> */
+    public function getPageTools(): array
+    {
+        return $this->pageTools ?? [];
+    }
+
+    /** @param array<int, array<string, mixed>> $pageTools */
+    public function setPageTools(array $pageTools): static
+    {
+        $this->pageTools = array_values($pageTools);
+
+        return $this;
+    }
+
     public function getPilotTab(): ?string
     {
         return $this->pilotTab;
