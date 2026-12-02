@@ -38,6 +38,26 @@ abstract class AgentConversation extends Conversation
     #[ORM\Column(type: Types::INTEGER)]
     protected int $turnCount = 0;
 
+    /**
+     * The browser tab the agent acts in: the one the person last wrote from.
+     * Its calls are run there alone — the other tabs open on the conversation
+     * show them and run nothing (AgentCallPilotListener).
+     */
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    protected ?string $pilotTab = null;
+
+    public function getPilotTab(): ?string
+    {
+        return $this->pilotTab;
+    }
+
+    public function setPilotTab(?string $pilotTab): static
+    {
+        $this->pilotTab = $pilotTab;
+
+        return $this;
+    }
+
     public function getAgent(): ?ConversationAgent
     {
         return $this->agent;

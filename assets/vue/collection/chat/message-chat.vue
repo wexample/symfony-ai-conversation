@@ -50,8 +50,25 @@ export default {
     // twice.
     async postMessage(content, files = [], options = {}) {
       this.takeUserEvents();
+      await this.takePilot();
 
       await ConversationChatMixin.methods.postMessage.call(this, content, files, options);
+    },
+
+    // The tab the reader writes from becomes the one the agent acts in: its
+    // calls are run here, only shown in the other tabs open on the
+    // conversation. Said before what they write, so the answer is this tab's.
+    async takePilot() {
+      const tab = this.app.services.agentTools?.tab?.id;
+
+      if (!this.conversationId || !tab) {
+        return;
+      }
+
+      await this.app.getServiceOrFail(ApiService).getClient().post({
+        path: 'agent-conversation/pilot',
+        options: { json: { conversation: this.conversationId, tab } }
+      });
     },
 
     // A line nobody wrote — an error, a call — by what it is.
