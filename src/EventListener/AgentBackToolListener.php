@@ -76,7 +76,7 @@ class AgentBackToolListener implements ResetInterface
             $this->toolTurns->answer(
                 $conversation,
                 $callId,
-                ['tool' => $call['name'], 'callId' => $callId, 'count' => count($results), 'results' => $results],
+                ['tool' => $this->agentBackTools->toolNameOf($call), 'callId' => $callId, 'count' => count($results), 'results' => $results],
                 $holder,
             );
         }

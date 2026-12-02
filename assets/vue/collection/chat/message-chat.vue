@@ -95,7 +95,9 @@ export default {
           json: {
             conversation: this.conversationId,
             toolResult: {
-              tool: call.name,
+              // The tool run, not call_tool it went through: what reads the
+              // conversation back — a scenario folding old results — knows it.
+              tool: this.app.services.agentTools?.toolRunBy(call.name, call.arguments ?? {}) ?? call.name,
               callId,
               results
             }
