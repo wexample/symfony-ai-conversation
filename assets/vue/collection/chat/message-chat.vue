@@ -1,6 +1,7 @@
 <script>
 import AbstractAgentChat from '@wexample/symfony-design-system/components/collection/chat/abstract-agent-chat/abstract-agent-chat.vue';
 import AbstractEntityChat from '@wexample/symfony-design-system/components/collection/chat/abstract-entity-chat/abstract-entity-chat.vue';
+import BrowserTab from '@wexample/symfony-loader/js/Class/BrowserTab';
 import ApiService from '@wexample/symfony-loader/js/Services/ApiService';
 import ConversationChatMixin from '@wexample/symfony-conversation/js/Vue/ConversationChatMixin';
 
@@ -15,36 +16,19 @@ const ICON_BY_TYPE = {
 // `callId`, `results`. Only the first is the page's to run.
 const TYPE_TOOL = 'tool';
 
-// How many of the words written here are remembered, to know them as they
-// come back on the live topic.
-const SENT_KEPT = 20;
-
 // A conversation with an agent: the same conversation as any other — its
 // lines by their authors, faces and names, read marks, the people named, its
 // sound (ConversationChatMixin) —, and besides, the calls the agent makes to
-// the page's tools, run here and answered (abstract-agent-chat). Its sound
-// is the tab's the reader wrote from last (`piloting`): the agent answers
-// that tab, the other tabs open on the conversation show the answer
-// silently. A tab knows it wrote last until the reader's words arrive that
-// it did not send — written in another tab.
+// the page's tools, run here and answered (abstract-agent-chat). Its lines
+// are the tab's the person last wrote from (`tab`, BrowserTab): the agent's
+// answer sounds there alone, the other tabs open on the conversation show it
+// silently.
 export default {
   extends: AbstractAgentChat,
 
   mixins: [ConversationChatMixin],
 
   template: '#vue-template-wexample-symfony-ai-conversation-bundle-vue-collection-chat-message-chat',
-
-  data() {
-    return {
-      // The reader wrote last from this tab: the agent's answer sounds here.
-      piloting: false,
-      // The words sent from here, until they come back on the live topic;
-      // then the messages they came back as — a message may be published
-      // twice.
-      sentBodies: [],
-      sentIds: new Set()
-    };
-  },
 
   methods: {
     // The user stopped the agent (abstract-agent-chat ended the wait): what
@@ -70,52 +54,31 @@ export default {
     // (postToolResult), not with what they write: taken here, it is not sent
     // twice.
     async postMessage(content, files = [], options = {}) {
-      this.piloting = true;
-      this.sentBodies = [...this.sentBodies, String(content ?? '').trim()].slice(-SENT_KEPT);
       this.takeUserEvents();
       await this.takePilot();
 
       await ConversationChatMixin.methods.postMessage.call(this, content, files, options);
     },
 
-    // The tab the reader writes from becomes the one the agent acts in: its
-    // calls are run here, only shown in the other tabs open on the
-    // conversation. Said before what they write, so the answer is this tab's
-    // — with the tools of this page, the agent given them.
+    // The tools of this page, said before what the reader writes: the agent
+    // is given them. The tab it acts in is their message's (`tab`).
     async takePilot() {
       const agentTools = this.app.services.agentTools;
-      const tab = agentTools?.tab?.id;
 
-      if (!this.conversationId || !tab) {
+      if (!this.conversationId || !agentTools) {
         return;
       }
 
       await this.app.getServiceOrFail(ApiService).getClient().post({
         path: 'agent-conversation/pilot',
-        options: { json: { conversation: this.conversationId, tab, tools: agentTools.list() } }
+        options: { json: { conversation: this.conversationId, tools: agentTools.list() } }
       });
     },
 
-    // The reader's words arriving: those sent from here known again; others
-    // were written in another tab, which the agent answers from now on.
-    onLiveEntity(entity, payload) {
-      if (this.isOwnMessage(entity) && !this.sentIds.has(entity.id)) {
-        const index = this.sentBodies.indexOf(String(entity.body ?? '').trim());
-
-        if (index >= 0) {
-          this.sentBodies.splice(index, 1);
-          this.sentIds.add(entity.id);
-        } else {
-          this.piloting = false;
-        }
-      }
-
-      AbstractAgentChat.methods.onLiveEntity.call(this, entity, payload);
-    },
-
-    // The agent's answer sounds in the tab it answers alone.
+    // The agent's answer sounds in the tab it answers alone: a line naming
+    // another tab is shown here silently.
     playMessageSound(entity) {
-      if (this.piloting) {
+      if (!entity?.tab || entity.tab === BrowserTab.current().id) {
         AbstractEntityChat.methods.playMessageSound.call(this, entity);
       }
     },

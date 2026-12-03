@@ -39,9 +39,10 @@ abstract class AgentConversation extends Conversation
     protected int $turnCount = 0;
 
     /**
-     * The browser tab the agent acts in: the one the person last wrote from.
-     * Its calls are run there alone — the other tabs open on the conversation
-     * show them and run nothing (AgentCallPilotListener).
+     * The browser tab the agent acts in: the one the person last wrote from,
+     * as their message says. Its lines are that tab's — its answer sounds
+     * there, its calls are run there alone —, the other tabs open on the
+     * conversation show them and run nothing (AgentMessageTabListener).
      */
     #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
     protected ?string $pilotTab = null;

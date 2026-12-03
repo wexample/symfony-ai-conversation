@@ -18,10 +18,10 @@ use Wexample\SymfonyHelpers\Voter\AbstractEntityVoter;
 use Wexample\SymfonyLoader\Exception\AgentPageToolUnknownException;
 
 /**
- * The tab the person writes from becomes the one the agent acts in: said
- * before what they write is sent, so the calls it answers with are that
- * tab's (AgentConversation::$pilotTab) — with the tools of its page, the
- * agent given them (AgentConversation::$pageTools).
+ * The tools of the page the person writes from, said before what they write
+ * is sent: the agent is given them (AgentConversation::$pageTools). The tab
+ * it acts in is their message's (AgentMessageTabListener) — taken here still
+ * from a page that says it.
  */
 #[Route(path: '_api/agent-conversation/', name: 'api_agent_conversation_')]
 #[ApiAccess(ApiAccess::CONTROLLER, "the conversation's voter")]
@@ -43,7 +43,9 @@ class PilotController extends AbstractApiController
 
         $this->denyAccessUnlessGranted(AbstractEntityVoter::EDIT, $conversation);
 
-        $conversation->setPilotTab($pilotDto->tab);
+        if (null !== $pilotDto->tab) {
+            $conversation->setPilotTab($pilotDto->tab);
+        }
 
         // Names only, each a tool the server declares: a name it does not is
         // refused, with the message it would have gone with.
