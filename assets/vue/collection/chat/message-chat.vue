@@ -2,6 +2,7 @@
 import AbstractAgentChat from '@wexample/symfony-design-system/components/collection/chat/abstract-agent-chat/abstract-agent-chat.vue';
 import AbstractEntityChat from '@wexample/symfony-design-system/components/collection/chat/abstract-entity-chat/abstract-entity-chat.vue';
 import BrowserTab from '@wexample/symfony-loader/js/Class/BrowserTab';
+import FaviconBadge from '@wexample/symfony-design-system/js/Class/FaviconBadge';
 import ApiService from '@wexample/symfony-loader/js/Services/ApiService';
 import ConversationChatMixin from '@wexample/symfony-conversation/js/Vue/ConversationChatMixin';
 
@@ -21,7 +22,8 @@ const TYPE_TOOL = 'tool';
 // sound (ConversationChatMixin) —, and besides, the calls the agent makes to
 // the page's tools, run here and answered (abstract-agent-chat). Its lines
 // are the tab's the person last wrote from (`tab`, BrowserTab): the agent's
-// answer sounds there alone, the other tabs open on the conversation show it
+// answer sounds there alone — a red dot on the tab's icon while it is not
+// looked at (FaviconBadge) —, the other tabs open on the conversation show it
 // silently.
 export default {
   extends: AbstractAgentChat,
@@ -75,10 +77,12 @@ export default {
       });
     },
 
-    // The agent's answer sounds in the tab it answers alone: a line naming
-    // another tab is shown here silently.
+    // The agent's answer sounds in the tab it answers alone, a dot on its
+    // icon if it is not looked at: a line naming another tab is shown here
+    // silently.
     playMessageSound(entity) {
       if (!entity?.tab || entity.tab === BrowserTab.current().id) {
+        FaviconBadge.show();
         AbstractEntityChat.methods.playMessageSound.call(this, entity);
       }
     },
