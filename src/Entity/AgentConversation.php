@@ -47,23 +47,24 @@ abstract class AgentConversation extends Conversation
     protected ?string $pilotTab = null;
 
     /**
-     * The tools of the page the agent acts in, as that page lists them
-     * (AgentToolsService.list()): sent with each message and each answer, the
-     * last kept, for the agent to be given them with the server's
-     * (AgentToolCatalogService).
+     * The tools of the page the agent acts in, by name, as that page lists
+     * them (AgentToolsService.list()): sent with each message and each
+     * answer, the last kept, for the agent to be given them with the server's
+     * (AgentToolCatalogService) — which says what each is: names only are
+     * kept of what a page sends, each checked as it comes in.
      *
-     * @var array<int, array<string, mixed>>|null
+     * @var list<string>|null
      */
     #[ORM\Column(type: Types::JSON, nullable: true)]
     protected ?array $pageTools = null;
 
-    /** @return array<int, array<string, mixed>> */
+    /** @return list<string> */
     public function getPageTools(): array
     {
         return $this->pageTools ?? [];
     }
 
-    /** @param array<int, array<string, mixed>> $pageTools */
+    /** @param list<string> $pageTools */
     public function setPageTools(array $pageTools): static
     {
         $this->pageTools = array_values($pageTools);

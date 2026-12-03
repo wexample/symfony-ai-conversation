@@ -5,6 +5,7 @@ namespace Wexample\SymfonyAiConversation\Api\Controller;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use Wexample\SymfonyAi\Service\AgentToolCatalogService;
 use Wexample\SymfonyAiConversation\Api\Dto\Entity\AgentConversation\PilotDto;
 use Wexample\SymfonyAiConversation\Entity\AgentConversation;
 use Wexample\SymfonyApi\Api\Attribute\ApiAccess;
@@ -14,6 +15,7 @@ use Wexample\SymfonyApi\Api\Controller\AbstractApiController;
 use Wexample\SymfonyConversation\Repository\ConversationRepository;
 use Wexample\SymfonyHelpers\Controller\AbstractController;
 use Wexample\SymfonyHelpers\Voter\AbstractEntityVoter;
+use Wexample\SymfonyLoader\Exception\AgentPageToolUnknownException;
 
 /**
  * The tab the person writes from becomes the one the agent acts in: said
@@ -30,6 +32,7 @@ class PilotController extends AbstractApiController
     public function pilot(
         PilotDto $pilotDto,
         ConversationRepository $conversationRepository,
+        AgentToolCatalogService $toolCatalog,
         EntityManagerInterface $entityManager,
     ): ApiResponse {
         $conversation = $conversationRepository->find($pilotDto->conversation);
@@ -42,8 +45,14 @@ class PilotController extends AbstractApiController
 
         $conversation->setPilotTab($pilotDto->tab);
 
+        // Names only, each a tool the server declares: a name it does not is
+        // refused, with the message it would have gone with.
         if (null !== $pilotDto->tools) {
-            $conversation->setPageTools($pilotDto->tools);
+            try {
+                $conversation->setPageTools($toolCatalog->pageToolNames($pilotDto->tools));
+            } catch (AgentPageToolUnknownException $exception) {
+                return self::apiResponseError($exception->getMessage());
+            }
         }
 
         $entityManager->flush();

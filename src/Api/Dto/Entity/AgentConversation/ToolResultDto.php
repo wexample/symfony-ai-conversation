@@ -23,7 +23,7 @@ class ToolResultDto extends AbstractDto
     #[RequiredDtoProperty]
     public array $toolResult;
 
-    /** @var array<int, array<string, mixed>>|null The tools of the page answering — the one reached, after a navigation. */
+    /** @var list<string>|null The tools of the page answering — the one reached, after a navigation —, by name. */
     #[Type(VariableHelper::VARIABLE_TYPE_ARRAY)]
     public ?array $tools = null;
 }

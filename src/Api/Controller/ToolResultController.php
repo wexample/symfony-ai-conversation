@@ -17,11 +17,20 @@ use Wexample\SymfonyConversation\Repository\ConversationRepository;
 use Wexample\SymfonyConversation\Repository\UserParticipantRepository;
 use Wexample\SymfonyHelpers\Controller\AbstractController;
 use Wexample\SymfonyHelpers\Voter\AbstractEntityVoter;
+use Wexample\SymfonyAi\Service\AgentToolCatalogService;
+use Wexample\SymfonyLoader\Exception\AgentContractUnknownException;
+use Wexample\SymfonyLoader\Exception\AgentPageToolUnknownException;
+use Wexample\SymfonyLoader\Service\AgentPageReadingService;
 
 /**
  * What the page answers to a tool an agent called, written as a tool line by
  * the person answering it — once per call, however many pages ran it —, the
  * agent told a turn at a time (AgentToolTurnService).
+ *
+ * A page answers with what it alone knows: data. What an agent's model is
+ * told beside it — what a tool is, what a kind of component is — is read on
+ * the server (AgentToolCatalogService, AgentPageReadingService), and a name
+ * the server knows nothing of is refused.
  */
 #[Route(path: '_api/agent-conversation/', name: 'api_agent_conversation_')]
 #[ApiAccess(ApiAccess::CONTROLLER, "the conversation's voter")]
@@ -35,6 +44,8 @@ class ToolResultController extends AbstractApiController
         UserParticipantRepository $userParticipantRepository,
         DefaultMessageNormalizer $normalizer,
         AgentToolTurnService $toolTurns,
+        AgentToolCatalogService $toolCatalog,
+        AgentPageReadingService $pageReading,
         EntityManagerInterface $entityManager,
     ): ApiResponse {
         $conversation = $conversationRepository->find($toolResultDto->conversation);
@@ -53,9 +64,25 @@ class ToolResultController extends AbstractApiController
 
         // The tools of the page answering — the one reached, after a
         // navigation —: those the agent is given next.
+        // Names only, each a tool the server declares.
         if (null !== $toolResultDto->tools && $conversation instanceof AgentConversation) {
-            $conversation->setPageTools($toolResultDto->tools);
+            try {
+                $conversation->setPageTools($toolCatalog->pageToolNames($toolResultDto->tools));
+            } catch (AgentPageToolUnknownException $exception) {
+                return self::apiResponseError($exception->getMessage());
+            }
+
             $entityManager->flush();
+        }
+
+        // What the page read of itself, completed with what the server says
+        // of it — what each kind of component is, what its actions do —
+        // before the agent reads it: the page names its contracts, their
+        // text is the server's.
+        try {
+            $result['results'] = array_map($pageReading->complete(...), is_array($result['results'] ?? null) ? $result['results'] : []);
+        } catch (AgentContractUnknownException $exception) {
+            return self::apiResponseError($exception->getMessage());
         }
 
         // A call is answered once — the second answer is the first one —, and
