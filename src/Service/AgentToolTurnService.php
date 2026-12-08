@@ -41,7 +41,8 @@ final readonly class AgentToolTurnService
     /**
      * The answer to a call written, once: a call already answered keeps its
      * first answer, given back. `$result` is the line's body — `tool`,
-     * `callId`, `results`.
+     * `callId`, `results` —, given the arguments of the call it answers
+     * (`arguments`): an answer read alone says what was asked.
      *
      * @param array<string, mixed> $result
      */
@@ -53,6 +54,8 @@ final readonly class AgentToolTurnService
             if ($existing = $this->messages->findOneByProviderMessageIdentifier(self::RESULT_PREFIX.$callId)) {
                 return [$existing, null];
             }
+
+            $result = $this->withArgumentsOf($callId, $result);
 
             $line = $this->messages->createNewMessage(
                 $conversation,
@@ -72,6 +75,22 @@ final readonly class AgentToolTurnService
         }
 
         return $line;
+    }
+
+    /**
+     * The answer given the arguments of its call, read from the call's line
+     * — none when the call is not found, or when the answer says its own.
+     *
+     * @param array<string, mixed> $result
+     *
+     * @return array<string, mixed>
+     */
+    private function withArgumentsOf(string $callId, array $result): array
+    {
+        $called = ! isset($result['arguments']) && Uuid::isValid($callId) ? $this->messages->find($callId) : null;
+        $call = $called ? AgentBackToolListener::readCall($called) : null;
+
+        return null !== $call && isset($call['arguments']) ? $result + ['arguments' => $call['arguments']] : $result;
     }
 
     /**
