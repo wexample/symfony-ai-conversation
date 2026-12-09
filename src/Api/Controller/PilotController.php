@@ -57,6 +57,8 @@ class PilotController extends AbstractApiController
             }
         }
 
+        $conversation->setPageOutline($pilotDto->outline);
+
         $entityManager->flush();
 
         return self::apiResponseSuccess();

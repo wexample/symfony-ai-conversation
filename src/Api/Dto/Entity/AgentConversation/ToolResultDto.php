@@ -26,4 +26,8 @@ class ToolResultDto extends AbstractDto
     /** @var list<string>|null The tools of the page answering — the one reached, after a navigation —, by name. */
     #[Type(VariableHelper::VARIABLE_TYPE_ARRAY)]
     public ?array $tools = null;
+
+    /** @var array<string, mixed>|null The frame of that page, as it stands (AgentConversation::$pageOutline). */
+    #[Type(VariableHelper::VARIABLE_TYPE_ARRAY)]
+    public ?array $outline = null;
 }

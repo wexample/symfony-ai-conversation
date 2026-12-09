@@ -73,6 +73,38 @@ abstract class AgentConversation extends Conversation
         return $this;
     }
 
+    /**
+     * The frame of the page the agent acts in, as that page last drew it
+     * (AgentToolsService.pageOutline()): its title, its regions and
+     * components, its links. Sent with each message and each answer, the last
+     * kept: what drives the agent shows it the page as it stands, never one
+     * it read before. Data of the page — ids, labels, names of actions —,
+     * no text written for a model.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    protected ?array $pageOutline = null;
+
+    /** The frames a page may send, by the length of their JSON: a longer one is not kept. */
+    public const int PAGE_OUTLINE_MAX_LENGTH = 100000;
+
+    /** @return array<string, mixed>|null */
+    public function getPageOutline(): ?array
+    {
+        return $this->pageOutline;
+    }
+
+    /** @param array<string, mixed>|null $pageOutline None, or one too long to keep: no frame. */
+    public function setPageOutline(?array $pageOutline): static
+    {
+        $this->pageOutline = null !== $pageOutline && strlen((string) json_encode($pageOutline)) <= self::PAGE_OUTLINE_MAX_LENGTH
+            ? $pageOutline
+            : null;
+
+        return $this;
+    }
+
     public function getPilotTab(): ?string
     {
         return $this->pilotTab;

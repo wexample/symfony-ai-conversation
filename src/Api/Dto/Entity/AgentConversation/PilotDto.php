@@ -23,4 +23,8 @@ class PilotDto extends AbstractDto
     /** @var list<string>|null The tools of the page written from, by name: what each is, the server declares. */
     #[Type(VariableHelper::VARIABLE_TYPE_ARRAY)]
     public ?array $tools = null;
+
+    /** @var array<string, mixed>|null The frame of that page, as it stands (AgentConversation::$pageOutline). */
+    #[Type(VariableHelper::VARIABLE_TYPE_ARRAY)]
+    public ?array $outline = null;
 }

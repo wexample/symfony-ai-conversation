@@ -75,6 +75,12 @@ class ToolResultController extends AbstractApiController
             $entityManager->flush();
         }
 
+        // The page as it stands once the call ran: what the agent is shown next.
+        if ($conversation instanceof AgentConversation) {
+            $conversation->setPageOutline($toolResultDto->outline);
+            $entityManager->flush();
+        }
+
         // What the page read of itself, completed with what the server says
         // of it — what each kind of component is, what its actions do —
         // before the agent reads it: the page names its contracts, their

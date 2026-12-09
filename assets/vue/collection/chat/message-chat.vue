@@ -62,8 +62,9 @@ export default {
       await ConversationChatMixin.methods.postMessage.call(this, content, files, options);
     },
 
-    // The tools of this page, said before what the reader writes: the agent
-    // is given them. The tab it acts in is their message's (`tab`).
+    // The tools of this page and its frame as it stands, said before what the
+    // reader writes: the agent is given them. The tab it acts in is their
+    // message's (`tab`).
     async takePilot() {
       const agentTools = this.app.services.agentTools;
 
@@ -73,7 +74,7 @@ export default {
 
       await this.app.getServiceOrFail(ApiService).getClient().post({
         path: 'agent-conversation/pilot',
-        options: { json: { conversation: this.conversationId, tools: agentTools.list() } }
+        options: { json: { conversation: this.conversationId, tools: agentTools.list(), outline: agentTools.pageOutline() } }
       });
     },
 
@@ -136,7 +137,10 @@ export default {
             },
             // The tools of the page answering — the one reached, after a
             // navigation —: the agent is given them next.
-            tools: this.app.services.agentTools?.list() ?? null
+            tools: this.app.services.agentTools?.list() ?? null,
+            // And its frame as it stands once the call ran: what the agent
+            // is shown next, never a page it read before.
+            outline: this.app.services.agentTools?.pageOutline() ?? null
           }
         }
       });
