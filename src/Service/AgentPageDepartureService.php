@@ -8,7 +8,9 @@ use Wexample\SymfonyAiConversation\Entity\AgentConversation;
 use Wexample\SymfonyAiConversation\Helper\AgentPageDepartureHelper;
 use Wexample\SymfonyAiConversation\Repository\AgentConversationRepository;
 use Wexample\SymfonyConversation\Entity\ConversationParticipant;
+use Wexample\SymfonyConversation\Entity\UserConversationParticipant;
 use Wexample\SymfonyHelpers\Attribute\WorkerSafe;
+use Wexample\SymfonyHelpers\Entity\Interfaces\UserEntityInterface;
 use Wexample\SymfonyLoader\Service\AgentPageReadingService;
 
 /**
@@ -18,7 +20,8 @@ use Wexample\SymfonyLoader\Service\AgentPageReadingService;
  * the agent's turn would wait for good.
  *
  * So the page says it goes, with the answers it holds (`leave`); the page
- * reached has a while to send them (`ANSWER_DELAY`); past it, the server
+ * reached has a while to send them (`ANSWER_DELAY`), counted from the last
+ * page served to that person (`stillUnderWay`); past it, the server
  * answers in its place (`answerUnanswered`), each marked as unanswered — and
  * the agent is left no page to act in: nobody there would run its calls.
  */
@@ -49,6 +52,33 @@ final readonly class AgentPageDepartureService
             'answers' => $answers,
         ]);
         $this->entityManager->flush();
+    }
+
+    /**
+     * A page served to this person while a call's answers wait: the
+     * navigation the call started is still under way — a form whose request
+     * takes its time, the redirect after it, the page reached —, so the page
+     * reached is given its delay from now.
+     */
+    public function stillUnderWay(UserEntityInterface $user): void
+    {
+        $renewed = false;
+
+        foreach ($this->conversations->findWithPageDeparture() as $conversation) {
+            $departure = $conversation->getPageDeparture();
+            $author = $departure['author']
+                ? $this->entityManager->find(ConversationParticipant::class, $departure['author'])
+                : null;
+
+            if ($author instanceof UserConversationParticipant && $author->getUser()->getId()->equals($user->getId())) {
+                $conversation->setPageDeparture(['at' => time()] + $departure);
+                $renewed = true;
+            }
+        }
+
+        if ($renewed) {
+            $this->entityManager->flush();
+        }
     }
 
     /** A call was answered by a page: no longer the server's to answer. */
