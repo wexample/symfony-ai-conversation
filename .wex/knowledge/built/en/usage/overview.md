@@ -7,8 +7,8 @@ An engine adds its own kind under `AgentConversation`: `ClaudeConversation` here
 | | |
 |---|---|
 | Tables | `agent_conversation`, `conversation_agent_participant`, `claude_conversation`; `ai_conversation_agent`, `ai_conversation_model` |
-| Api | `/_api/agent-conversation/tool-result` (`api_agent_conversation_tool_result`): what the page answers to a tool call, once per call |
-| Api | `/_api/agent-conversation/page-left` (`api_agent_conversation_page_left`): what a page says as a call leaves it — the answers it holds for the page reached to send. None sent within `AgentPageDepartureService::ANSWER_DELAY` (a page holding no chat), the server answers them itself, each marked `page_left_unanswered`, and leaves the agent no page tool nor frame (a periodic task of the scheduler) |
+| Api | `/_api/agent-conversation/tool-result` (`api_agent_conversation_tool_result`): what the page answers to a tool call, once per call — completed by the server before the agent reads it (`AgentPageAnswerService`): the kinds a reading names, and how to use the answer (`usage`, the notices the tool declares that this answer calls for) |
+| Api | `/_api/agent-conversation/page-left` (`api_agent_conversation_page_left`): what a page says as a call leaves it — the answers it holds for the page reached to send. None sent within `AgentPageDepartureService::ANSWER_DELAY` of the last page served to that person (a page holding no chat; a slow form's request and its redirect restart the count, `AgentPageDepartureListener`), the server answers them itself, each marked `page_left_unanswered`, and leaves the agent no page tool nor frame (a periodic task of the scheduler) |
 | Browser entities | `AgentConversation`, `ClaudeConversation`, `ConversationAgent`, `ConversationModel` (`assets/Entity/`) |
 
 ## Who speaks
