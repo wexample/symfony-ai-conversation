@@ -131,17 +131,18 @@ export default {
         options: {
           json: {
             conversation: this.conversationId,
-            toolResults: held.map(({ call, callId, results }) => ({
+            toolResults: held.map(({ call, callId, results, contract }) => ({
               tool: this.app.services.agentTools?.toolName(call.name) ?? call.name,
               callId,
-              results
+              results,
+              ...(contract ? { contract } : {})
             }))
           }
         }
       });
     },
 
-    async postToolResult(call, callId, results) {
+    async postToolResult(call, callId, results, userEvents, contract) {
       await this.app.getServiceOrFail(ApiService).getClient().post({
         path: 'agent-conversation/tool-result',
         options: {
@@ -152,7 +153,10 @@ export default {
               // back — a scenario folding old results — knows it.
               tool: this.app.services.agentTools?.toolName(call.name) ?? call.name,
               callId,
-              results
+              results,
+              // The contract of the component acted on: the server reads
+              // there how to use what the action answered.
+              ...(contract ? { contract } : {})
             },
             // The tools of the page answering — the one reached, after a
             // navigation —: the agent is given them next.

@@ -15,6 +15,8 @@ use Wexample\SymfonyConversation\Repository\ConversationRepository;
 use Wexample\SymfonyConversation\Repository\UserParticipantRepository;
 use Wexample\SymfonyHelpers\Controller\AbstractController;
 use Wexample\SymfonyHelpers\Voter\AbstractEntityVoter;
+use Wexample\SymfonyLoader\Exception\AgentPageToolUnknownException;
+use Wexample\SymfonyLoader\Service\AgentPageToolsService;
 
 /**
  * The page an agent acts in, said to be left by one of its calls, as it
@@ -32,6 +34,7 @@ class PageLeftController extends AbstractApiController
         ConversationRepository $conversationRepository,
         UserParticipantRepository $userParticipantRepository,
         AgentPageDepartureService $departures,
+        AgentPageToolsService $pageTools,
     ): ApiResponse {
         $conversation = $conversationRepository->find($pageLeftDto->conversation);
 
@@ -48,10 +51,19 @@ class PageLeftController extends AbstractApiController
                 return self::apiResponseError('A tool result names its tool and the call it answers.');
             }
 
+            try {
+                $pageTools->get($answer['tool']);
+            } catch (AgentPageToolUnknownException $exception) {
+                return self::apiResponseError($exception->getMessage());
+            }
+
             $answers[] = [
                 'tool' => $answer['tool'],
                 'callId' => $answer['callId'],
                 'results' => is_array($answer['results'] ?? null) ? array_values($answer['results']) : [],
+                // The contract of the component acted on, as the page names
+                // it: read when the answer is given (AgentPageAnswerService).
+                ...(is_string($answer['contract'] ?? null) ? ['contract' => $answer['contract']] : []),
             ];
         }
 

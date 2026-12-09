@@ -17,6 +17,12 @@ class AgentPageDepartureHelper
     final public const string KEY_UNANSWERED = 'page_left_unanswered';
 
     /**
+     * How to use an answer so marked: said to the agent beside it, as a
+     * tool's own notices are. In english, never translated: read by a model.
+     */
+    final public const string UNANSWERED_NOTICE = '`page_left_unanswered`: the action ran and the user left the page; the page reached did not answer — most likely it holds no assistant. You cannot see that page nor act in it: say the page changed, and that you may not be there with them.';
+
+    /**
      * An answer the page reached never sent, said so: each result that is
      * not an error — an action that ran — marked as unanswered.
      *

@@ -80,6 +80,19 @@ final readonly class AgentToolTurnService
     }
 
     /**
+     * A call as its line holds it — `name`, `arguments` —, null when there
+     * is no such call.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function callOf(string $callId): ?array
+    {
+        $called = Uuid::isValid($callId) ? $this->messages->find($callId) : null;
+
+        return $called ? AgentBackToolListener::readCall($called) : null;
+    }
+
+    /**
      * The answer given what its call's line says of it: the call's arguments,
      * and the id the provider gave it (its line's `providerMessageIdentifier`)
      * — each when there is one, and the answer says none of its own.

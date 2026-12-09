@@ -8,6 +8,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Wexample\SymfonyAi\Service\AgentToolCatalogService;
 use Wexample\SymfonyAiConversation\Api\Dto\Entity\AgentConversation\ToolResultDto;
 use Wexample\SymfonyAiConversation\Entity\AgentConversation;
+use Wexample\SymfonyAiConversation\Service\AgentPageAnswerService;
 use Wexample\SymfonyAiConversation\Service\AgentPageDepartureService;
 use Wexample\SymfonyAiConversation\Service\AgentToolTurnService;
 use Wexample\SymfonyApi\Api\Attribute\ApiAccess;
@@ -21,7 +22,6 @@ use Wexample\SymfonyHelpers\Controller\AbstractController;
 use Wexample\SymfonyHelpers\Voter\AbstractEntityVoter;
 use Wexample\SymfonyLoader\Exception\AgentContractUnknownException;
 use Wexample\SymfonyLoader\Exception\AgentPageToolUnknownException;
-use Wexample\SymfonyLoader\Service\AgentPageReadingService;
 
 /**
  * What the page answers to a tool an agent called, written as a tool line by
@@ -46,7 +46,7 @@ class ToolResultController extends AbstractApiController
         DefaultMessageNormalizer $normalizer,
         AgentToolTurnService $toolTurns,
         AgentToolCatalogService $toolCatalog,
-        AgentPageReadingService $pageReading,
+        AgentPageAnswerService $pageAnswers,
         AgentPageDepartureService $departures,
         EntityManagerInterface $entityManager,
     ): ApiResponse {
@@ -88,8 +88,8 @@ class ToolResultController extends AbstractApiController
         // before the agent reads it: the page names its contracts, their
         // text is the server's.
         try {
-            $result['results'] = array_map($pageReading->complete(...), is_array($result['results'] ?? null) ? $result['results'] : []);
-        } catch (AgentContractUnknownException $exception) {
+            $result = $pageAnswers->complete($result);
+        } catch (AgentContractUnknownException|AgentPageToolUnknownException $exception) {
             return self::apiResponseError($exception->getMessage());
         }
 

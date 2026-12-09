@@ -11,7 +11,6 @@ use Wexample\SymfonyConversation\Entity\ConversationParticipant;
 use Wexample\SymfonyConversation\Entity\UserConversationParticipant;
 use Wexample\SymfonyHelpers\Attribute\WorkerSafe;
 use Wexample\SymfonyHelpers\Entity\Interfaces\UserEntityInterface;
-use Wexample\SymfonyLoader\Service\AgentPageReadingService;
 
 /**
  * A call that leaves the page — a link followed, a form sent — is answered
@@ -35,7 +34,7 @@ final readonly class AgentPageDepartureService
         private EntityManagerInterface $entityManager,
         private AgentConversationRepository $conversations,
         private AgentToolTurnService $toolTurns,
-        private AgentPageReadingService $pageReading,
+        private AgentPageAnswerService $pageAnswers,
     ) {
     }
 
@@ -125,8 +124,11 @@ final readonly class AgentPageDepartureService
             $this->entityManager->flush();
 
             foreach ($departure['answers'] as $answer) {
-                $answer = AgentPageDepartureHelper::unanswered($answer);
-                $answer['results'] = array_map($this->pageReading->complete(...), $answer['results']);
+                $answer = $this->pageAnswers->complete(AgentPageDepartureHelper::unanswered($answer));
+
+                if (array_any($answer['results'], static fn (mixed $result): bool => is_array($result) && isset($result[AgentPageDepartureHelper::KEY_UNANSWERED]))) {
+                    $answer[AgentPageAnswerService::KEY_USAGE][] = AgentPageDepartureHelper::UNANSWERED_NOTICE;
+                }
 
                 $this->toolTurns->answer($conversation, (string) $answer['callId'], $answer, $author);
             }
