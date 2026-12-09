@@ -8,6 +8,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Wexample\SymfonyAi\Service\AgentToolCatalogService;
 use Wexample\SymfonyAiConversation\Api\Dto\Entity\AgentConversation\ToolResultDto;
 use Wexample\SymfonyAiConversation\Entity\AgentConversation;
+use Wexample\SymfonyAiConversation\Service\AgentPageDepartureService;
 use Wexample\SymfonyAiConversation\Service\AgentToolTurnService;
 use Wexample\SymfonyApi\Api\Attribute\ApiAccess;
 use Wexample\SymfonyApi\Api\Attribute\ValidateRequestContent;
@@ -46,6 +47,7 @@ class ToolResultController extends AbstractApiController
         AgentToolTurnService $toolTurns,
         AgentToolCatalogService $toolCatalog,
         AgentPageReadingService $pageReading,
+        AgentPageDepartureService $departures,
         EntityManagerInterface $entityManager,
     ): ApiResponse {
         $conversation = $conversationRepository->find($toolResultDto->conversation);
@@ -99,6 +101,12 @@ class ToolResultController extends AbstractApiController
             $result,
             $userParticipantRepository->findOneByConversationAndUser($conversation, $this->getUser()),
         );
+
+        // Answered by a page: a call that left the one before is no longer
+        // the server's to answer.
+        if ($conversation instanceof AgentConversation) {
+            $departures->answered($conversation, $result['callId']);
+        }
 
         return self::apiResponseSuccess(data: $normalizer->normalize($message));
     }

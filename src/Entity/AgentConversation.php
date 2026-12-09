@@ -105,6 +105,34 @@ abstract class AgentConversation extends Conversation
         return $this;
     }
 
+    /**
+     * The page the agent acted in was left by one of its calls — a link
+     * followed, a form sent —, as that page said on going (`at`, a
+     * timestamp): the answers it held for the page reached to send
+     * (`answers`, each a tool line's body), and who answers them (`author`,
+     * a participant's id). Null once the page reached answered them all —
+     * or, none answering in time, once the server did
+     * (AgentPageDepartureService).
+     *
+     * @var array{at: int, author: string|null, answers: list<array<string, mixed>>}|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    protected ?array $pageDeparture = null;
+
+    /** @return array{at: int, author: string|null, answers: list<array<string, mixed>>}|null */
+    public function getPageDeparture(): ?array
+    {
+        return $this->pageDeparture;
+    }
+
+    /** @param array{at: int, author: string|null, answers: list<array<string, mixed>>}|null $pageDeparture */
+    public function setPageDeparture(?array $pageDeparture): static
+    {
+        $this->pageDeparture = $pageDeparture;
+
+        return $this;
+    }
+
     public function getPilotTab(): ?string
     {
         return $this->pilotTab;

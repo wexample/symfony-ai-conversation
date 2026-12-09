@@ -19,6 +19,20 @@ class AgentConversationRepository extends AbstractRepository
 {
     use AgentConversationEntityManipulatorTrait;
 
+    /**
+     * The conversations whose page was left and not answered for yet
+     * (AgentConversation::$pageDeparture).
+     *
+     * @return AgentConversation[]
+     */
+    public function findWithPageDeparture(): array
+    {
+        return $this->createQueryBuilder($this->getEntityQueryAlias())
+            ->where($this->queryField('pageDeparture').' IS NOT NULL')
+            ->getQuery()
+            ->getResult();
+    }
+
     /** @return AgentConversation[] */
     public function findByAgent(ConversationAgent $agent): array
     {

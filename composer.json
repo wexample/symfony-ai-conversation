@@ -23,6 +23,7 @@
   "require": {
     "php": ">=8.5",
     "doctrine/orm": "^3.0",
+    "symfony/scheduler": "^7.4 || ^8.0",
     "symfony/uid": ">=6.2",
     "wexample/php-pseudocode": ">=3.1.0",
     "wexample/symfony-ai": ">=11.0.0",

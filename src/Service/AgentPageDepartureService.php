@@ -1,0 +1,105 @@
+<?php
+
+namespace Wexample\SymfonyAiConversation\Service;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Scheduler\Attribute\AsPeriodicTask;
+use Wexample\SymfonyAiConversation\Entity\AgentConversation;
+use Wexample\SymfonyAiConversation\Helper\AgentPageDepartureHelper;
+use Wexample\SymfonyAiConversation\Repository\AgentConversationRepository;
+use Wexample\SymfonyConversation\Entity\ConversationParticipant;
+use Wexample\SymfonyHelpers\Attribute\WorkerSafe;
+use Wexample\SymfonyLoader\Service\AgentPageReadingService;
+
+/**
+ * A call that leaves the page — a link followed, a form sent — is answered
+ * from the page reached, once the conversation is open there again. A page
+ * reached holding no agent — a bare layout, a sign-in — answers nothing, and
+ * the agent's turn would wait for good.
+ *
+ * So the page says it goes, with the answers it holds (`leave`); the page
+ * reached has a while to send them (`ANSWER_DELAY`); past it, the server
+ * answers in its place (`answerUnanswered`), each marked as unanswered — and
+ * the agent is left no page to act in: nobody there would run its calls.
+ */
+#[WorkerSafe('Holds services only.')]
+final readonly class AgentPageDepartureService
+{
+    /** How long the page reached is given to answer, in seconds. */
+    public const int ANSWER_DELAY = 15;
+
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private AgentConversationRepository $conversations,
+        private AgentToolTurnService $toolTurns,
+        private AgentPageReadingService $pageReading,
+    ) {
+    }
+
+    /**
+     * The page goes, holding these answers for the page reached.
+     *
+     * @param list<array<string, mixed>> $answers A tool line's body each: `tool`, `callId`, `results`.
+     */
+    public function leave(AgentConversation $conversation, array $answers, ?ConversationParticipant $author): void
+    {
+        $conversation->setPageDeparture([
+            'at' => time(),
+            'author' => $author?->getId()->toRfc4122(),
+            'answers' => $answers,
+        ]);
+        $this->entityManager->flush();
+    }
+
+    /** A call was answered by a page: no longer the server's to answer. */
+    public function answered(AgentConversation $conversation, string $callId): void
+    {
+        $departure = $conversation->getPageDeparture();
+
+        if (null === $departure) {
+            return;
+        }
+
+        $answers = AgentPageDepartureHelper::without($departure['answers'], $callId);
+        $conversation->setPageDeparture($answers ? ['answers' => $answers] + $departure : null);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * The departures no page answered in time, answered here. The worker
+     * running this lives on: what it read at its last pass is forgotten
+     * first, a conversation is read as it now stands.
+     */
+    #[AsPeriodicTask(frequency: 5)]
+    public function answerUnanswered(): void
+    {
+        $this->entityManager->clear();
+
+        foreach ($this->conversations->findWithPageDeparture() as $conversation) {
+            $departure = $conversation->getPageDeparture();
+
+            if (null === $departure || time() - $departure['at'] < self::ANSWER_DELAY) {
+                continue;
+            }
+
+            $author = $departure['author']
+                ? $this->entityManager->find(ConversationParticipant::class, $departure['author'])
+                : null;
+
+            // Nobody is in the page reached to run a call: the agent is left
+            // none of its tools, and no frame — before its turn goes on.
+            $conversation
+                ->setPageDeparture(null)
+                ->setPageTools([])
+                ->setPageOutline(null);
+            $this->entityManager->flush();
+
+            foreach ($departure['answers'] as $answer) {
+                $answer = AgentPageDepartureHelper::unanswered($answer);
+                $answer['results'] = array_map($this->pageReading->complete(...), $answer['results']);
+
+                $this->toolTurns->answer($conversation, (string) $answer['callId'], $answer, $author);
+            }
+        }
+    }
+}

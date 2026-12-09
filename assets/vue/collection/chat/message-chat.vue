@@ -122,6 +122,25 @@ export default {
       return entity.id ?? null;
     },
 
+    // The page goes: the answers it holds, kept by the server for the page
+    // reached to send — and given by it, marked unanswered, if none does in
+    // time (AgentPageDepartureService).
+    async postPageLeft(held) {
+      await this.app.getServiceOrFail(ApiService).getClient().post({
+        path: 'agent-conversation/page-left',
+        options: {
+          json: {
+            conversation: this.conversationId,
+            toolResults: held.map(({ call, callId, results }) => ({
+              tool: this.app.services.agentTools?.toolName(call.name) ?? call.name,
+              callId,
+              results
+            }))
+          }
+        }
+      });
+    },
+
     async postToolResult(call, callId, results) {
       await this.app.getServiceOrFail(ApiService).getClient().post({
         path: 'agent-conversation/tool-result',
