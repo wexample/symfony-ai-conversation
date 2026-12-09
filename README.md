@@ -1,6 +1,6 @@
 # symfony-ai-conversation
 
-Version: 12.0.1
+Version: 13.0.0
 
 Conversations with agents, on symfony-conversation: the agent taking part, agents and models as entities, Claude's transcripts, the tools an agent calls
 
