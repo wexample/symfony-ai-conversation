@@ -42,7 +42,9 @@ final readonly class AgentToolTurnService
      * The answer to a call written, once: a call already answered keeps its
      * first answer, given back. `$result` is the line's body — `tool`,
      * `callId`, `results` —, given the arguments of the call it answers
-     * (`arguments`): an answer read alone says what was asked.
+     * (`arguments`): an answer read alone says what was asked; and the id
+     * the model's provider gave that call (`toolCallId`), for whatever drives
+     * the agent to hand the answer back as the call's own.
      *
      * @param array<string, mixed> $result
      */
@@ -55,7 +57,7 @@ final readonly class AgentToolTurnService
                 return [$existing, null];
             }
 
-            $result = $this->withArgumentsOf($callId, $result);
+            $result = $this->withCallOf($callId, $result);
 
             $line = $this->messages->createNewMessage(
                 $conversation,
@@ -78,19 +80,26 @@ final readonly class AgentToolTurnService
     }
 
     /**
-     * The answer given the arguments of its call, read from the call's line
-     * — none when the call is not found, or when the answer says its own.
+     * The answer given what its call's line says of it: the call's arguments,
+     * and the id the provider gave it (its line's `providerMessageIdentifier`)
+     * — each when there is one, and the answer says none of its own.
      *
      * @param array<string, mixed> $result
      *
      * @return array<string, mixed>
      */
-    private function withArgumentsOf(string $callId, array $result): array
+    private function withCallOf(string $callId, array $result): array
     {
-        $called = ! isset($result['arguments']) && Uuid::isValid($callId) ? $this->messages->find($callId) : null;
+        $called = Uuid::isValid($callId) ? $this->messages->find($callId) : null;
         $call = $called ? AgentBackToolListener::readCall($called) : null;
 
-        return null !== $call && isset($call['arguments']) ? $result + ['arguments' => $call['arguments']] : $result;
+        if (null === $call) {
+            return $result;
+        }
+
+        return $result
+            + (isset($call['arguments']) ? ['arguments' => $call['arguments']] : [])
+            + (null !== $called->getProviderMessageIdentifier() ? ['toolCallId' => $called->getProviderMessageIdentifier()] : []);
     }
 
     /**
