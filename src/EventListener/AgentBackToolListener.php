@@ -10,6 +10,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Contracts\Service\ResetInterface;
 use Wexample\SymfonyAi\Service\AgentBackToolsService;
 use Wexample\SymfonyAiConversation\Service\AgentConversationService;
+use Wexample\SymfonyAiConversation\Service\AgentPageAnswerService;
 use Wexample\SymfonyAiConversation\Service\AgentToolTurnService;
 use Wexample\SymfonyConversation\Entity\ConversationMessage;
 
@@ -75,11 +76,15 @@ class AgentBackToolListener implements ResetInterface
             $holder = $this->agentConversations->holderOf($conversation);
             $owner = $holder?->getUser();
             $results = $this->agentBackTools->answer($call, $owner instanceof UserInterface ? $owner : null);
+            // How to use what the tool answered, as the tool itself says it:
+            // beside the answer, as a page tool's (AgentPageAnswerService).
+            $usage = $this->agentBackTools->usage($call, $results);
 
             $this->toolTurns->answer(
                 $conversation,
                 $callId,
-                ['tool' => $this->agentBackTools->toolNameOf($call), 'callId' => $callId, 'count' => count($results), 'results' => $results],
+                ['tool' => $this->agentBackTools->toolNameOf($call), 'callId' => $callId, 'count' => count($results), 'results' => $results]
+                    + ($usage ? [AgentPageAnswerService::KEY_USAGE => $usage] : []),
                 $holder,
             );
         }
