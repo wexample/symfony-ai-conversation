@@ -27,8 +27,13 @@ use Wexample\SymfonyHelpers\Entity\Interfaces\UserEntityInterface;
 #[WorkerSafe('Holds services only.')]
 final readonly class AgentPageDepartureService
 {
-    /** How long the page reached is given to answer, in seconds. */
-    public const int ANSWER_DELAY = 15;
+    /**
+     * How long the page reached is given to answer, in seconds, from when it
+     * is served: long enough for a page of hundreds of components to mount
+     * its chat — one did in 27 s. A page holding none is answered for that
+     * much later.
+     */
+    public const int ANSWER_DELAY = 45;
 
     public function __construct(
         private EntityManagerInterface $entityManager,
