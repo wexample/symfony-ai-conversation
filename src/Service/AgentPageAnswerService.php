@@ -10,9 +10,10 @@ use Wexample\SymfonyLoader\Service\AgentToolNoticeService;
  * What a page answered to a call, made whole before an agent reads it: a
  * page sends what it alone knows — data, and the names of what the server
  * describes. The server joins the rest from its own files: what the kinds a
- * reading names are (AgentPageReadingService), and how to use what the tool
- * answered (`usage`: the notices the tool declares that this answer calls
- * for, AgentToolNoticeService).
+ * reading names are (AgentPageReadingService), what the arguments an action
+ * lacked are (`expects`), and how to use what the tool answered (`usage`: the
+ * notices the tool declares that this answer calls for,
+ * AgentToolNoticeService).
  */
 #[WorkerSafe('Holds services only.')]
 final readonly class AgentPageAnswerService
@@ -42,6 +43,11 @@ final readonly class AgentPageAnswerService
         // The action a call ran is the one its own line names: never taken
         // from the page answering it.
         $call = $this->toolTurns->callOf((string) $answer['callId']);
+        $answer['results'] = $this->notices->withExpectedArguments(
+            $answer['results'],
+            $answer[self::KEY_CONTRACT] ?? null,
+            $call['arguments']['action'] ?? null,
+        );
         $usage = $this->notices->forAnswer(
             (string) $answer['tool'],
             $answer['results'],
