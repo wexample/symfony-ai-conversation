@@ -77,13 +77,11 @@ class AgentRepository extends AbstractRepository
         string $prefix,
         Uuid $id,
     ): ?ConversationAgent {
-        foreach ($this->findByPathPrefix($prefix) as $agent) {
-            if ($agent->getId()->equals($id)) {
-                return $agent;
-            }
-        }
+        // Asked for by its identity, then held to the directory, rather than
+        // read among every agent declared under it.
+        $agent = $this->find($id);
 
-        return null;
+        return $agent && str_starts_with((string) $agent->getPath(), $prefix.'/') ? $agent : null;
     }
 
     /**

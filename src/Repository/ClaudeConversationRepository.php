@@ -45,12 +45,10 @@ class ClaudeConversationRepository extends AgentConversationRepository
      */
     public function findByPathPrefixAndId(string $prefix, Uuid $id): ?ClaudeConversation
     {
-        foreach ($this->findByPathPrefix($prefix) as $conversation) {
-            if ($conversation->getId()->equals($id)) {
-                return $conversation;
-            }
-        }
+        // Asked for by its identity, then held to the directory: reading
+        // every conversation of the directory for one grows with each session.
+        $conversation = $this->find($id);
 
-        return null;
+        return $conversation && str_starts_with($conversation->getPath(), $prefix.'/') ? $conversation : null;
     }
 }
