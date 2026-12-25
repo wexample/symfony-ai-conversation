@@ -4,6 +4,7 @@ namespace Wexample\SymfonyAiConversation\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Scheduler\Attribute\AsPeriodicTask;
+use Throwable;
 use Wexample\SymfonyAiConversation\Entity\AgentConversation;
 use Wexample\SymfonyAiConversation\Helper\AgentPageDepartureHelper;
 use Wexample\SymfonyAiConversation\Repository\AgentConversationRepository;
@@ -11,6 +12,8 @@ use Wexample\SymfonyConversation\Entity\ConversationParticipant;
 use Wexample\SymfonyConversation\Entity\UserConversationParticipant;
 use Wexample\SymfonyHelpers\Attribute\WorkerSafe;
 use Wexample\SymfonyHelpers\Entity\Interfaces\UserEntityInterface;
+use Wexample\SymfonyLoader\Exception\AgentContractUnknownException;
+use Wexample\SymfonyLoader\Exception\AgentPageToolUnknownException;
 
 /**
  * A call that leaves the page — a link followed, a form sent — is answered
@@ -128,15 +131,46 @@ final readonly class AgentPageDepartureService
                 ->setPageOutline(null);
             $this->entityManager->flush();
 
+            $failure = null;
+
             foreach ($departure['answers'] as $answer) {
-                $answer = $this->pageAnswers->complete(AgentPageDepartureHelper::unanswered($answer));
-
-                if (array_any($answer['results'], static fn (mixed $result): bool => is_array($result) && isset($result[AgentPageDepartureHelper::KEY_UNANSWERED]))) {
-                    $answer[AgentPageAnswerService::KEY_USAGE][] = AgentPageDepartureHelper::UNANSWERED_NOTICE;
+                // The departure is gone: nothing answers these calls again.
+                // One that cannot be answered is told once the others are.
+                try {
+                    $this->toolTurns->answer($conversation, (string) $answer['callId'], $this->unanswered($answer), $author);
+                } catch (Throwable $exception) {
+                    $failure ??= $exception;
                 }
+            }
 
-                $this->toolTurns->answer($conversation, (string) $answer['callId'], $answer, $author);
+            if (null !== $failure) {
+                throw $failure;
             }
         }
+    }
+
+    /**
+     * What the server answers in the page's place for a call it held: its
+     * results completed and marked as unanswered. What the page held is its
+     * word alone — a reading naming a contract the server does not know
+     * cannot be completed: the call is answered with why, as its error.
+     *
+     * @param array<string, mixed> $answer
+     *
+     * @return array<string, mixed>
+     */
+    private function unanswered(array $answer): array
+    {
+        try {
+            $answer = $this->pageAnswers->complete(AgentPageDepartureHelper::unanswered($answer));
+        } catch (AgentContractUnknownException|AgentPageToolUnknownException $exception) {
+            return ['tool' => $answer['tool'], 'callId' => $answer['callId'], 'results' => [['error' => $exception->getMessage()]]];
+        }
+
+        if (array_any($answer['results'], static fn (mixed $result): bool => is_array($result) && isset($result[AgentPageDepartureHelper::KEY_UNANSWERED]))) {
+            $answer[AgentPageAnswerService::KEY_USAGE][] = AgentPageDepartureHelper::UNANSWERED_NOTICE;
+        }
+
+        return $answer;
     }
 }

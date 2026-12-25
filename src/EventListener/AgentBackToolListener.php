@@ -8,6 +8,7 @@ use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Events;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Contracts\Service\ResetInterface;
+use Throwable;
 use Wexample\SymfonyAi\Service\AgentBackToolsService;
 use Wexample\SymfonyAiConversation\Service\AgentConversationService;
 use Wexample\SymfonyAiConversation\Service\AgentPageAnswerService;
@@ -68,25 +69,36 @@ class AgentBackToolListener implements ResetInterface
     {
         $pending = $this->pending;
         $this->pending = [];
+        $failure = null;
 
         foreach ($pending as $message) {
-            $call = self::readCall($message);
-            $callId = (string) $message->getId();
-            $conversation = $message->getConversation();
-            $holder = $this->agentConversations->holderOf($conversation);
-            $owner = $holder?->getUser();
-            $results = $this->agentBackTools->answer($call, $owner instanceof UserInterface ? $owner : null);
-            // How to use what the tool answered, as the tool itself says it:
-            // beside the answer, as a page tool's (AgentPageAnswerService).
-            $usage = $this->agentBackTools->usage($call, $results);
+            // The calls are forgotten by now: one that cannot be answered is
+            // told once the others of the flush are.
+            try {
+                $call = self::readCall($message);
+                $callId = (string) $message->getId();
+                $conversation = $message->getConversation();
+                $holder = $this->agentConversations->holderOf($conversation);
+                $owner = $holder?->getUser();
+                $results = $this->agentBackTools->answer($call, $owner instanceof UserInterface ? $owner : null);
+                // How to use what the tool answered, as the tool itself says it:
+                // beside the answer, as a page tool's (AgentPageAnswerService).
+                $usage = $this->agentBackTools->usage($call, $results);
 
-            $this->toolTurns->answer(
-                $conversation,
-                $callId,
-                ['tool' => $this->agentBackTools->toolNameOf($call), 'callId' => $callId, 'count' => count($results), 'results' => $results]
-                    + ($usage ? [AgentPageAnswerService::KEY_USAGE => $usage] : []),
-                $holder,
-            );
+                $this->toolTurns->answer(
+                    $conversation,
+                    $callId,
+                    ['tool' => $this->agentBackTools->toolNameOf($call), 'callId' => $callId, 'count' => count($results), 'results' => $results]
+                        + ($usage ? [AgentPageAnswerService::KEY_USAGE => $usage] : []),
+                    $holder,
+                );
+            } catch (Throwable $exception) {
+                $failure ??= $exception;
+            }
+        }
+
+        if (null !== $failure) {
+            throw $failure;
         }
     }
 
