@@ -24,6 +24,9 @@ final readonly class AgentPageAnswerService
     /** How to use what was answered: said to the agent beside it. */
     public const string KEY_USAGE = 'usage';
 
+    /** What a page's answer is made of: the tool, the call it answers, what came of it, the contract it names. */
+    private const array PAGE_KEYS = ['tool', 'callId', 'results', self::KEY_CONTRACT];
+
     public function __construct(
         private AgentPageReadingService $pageReading,
         private AgentToolNoticeService $notices,
@@ -38,6 +41,10 @@ final readonly class AgentPageAnswerService
      */
     public function complete(array $answer): array
     {
+        // A page says these and nothing more: whatever else it sends — how
+        // to use the answer, the arguments of the call, what names it at its
+        // provider — would stand in place of what the server says of them.
+        $answer = array_intersect_key($answer, array_flip(self::PAGE_KEYS));
         $answer['results'] = array_map($this->pageReading->complete(...), is_array($answer['results'] ?? null) ? $answer['results'] : []);
 
         // The action a call ran is the one its own line names: never taken
