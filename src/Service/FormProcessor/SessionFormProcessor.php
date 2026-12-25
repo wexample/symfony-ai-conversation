@@ -7,8 +7,12 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Contracts\Service\Attribute\Required;
 use Wexample\SymfonyAiConversation\Entity\AgentConversation;
 use Wexample\SymfonyForms\Service\FormProcessor\AbstractFormProcessor;
+use Wexample\SymfonyHelpers\Voter\AbstractEntityVoter;
 
 /**
  * Saves an edited session, and knows only one place to save it: the database.
@@ -20,6 +24,8 @@ use Wexample\SymfonyForms\Service\FormProcessor\AbstractFormProcessor;
  */
 class SessionFormProcessor extends AbstractFormProcessor
 {
+    private AuthorizationCheckerInterface $authorizationChecker;
+
     public function __construct(
         FormFactoryInterface $formFactory,
         RequestStack $requestStack,
@@ -27,6 +33,29 @@ class SessionFormProcessor extends AbstractFormProcessor
         private readonly EntityManagerInterface $entityManager,
     ) {
         parent::__construct($formFactory, $requestStack, $urlGenerator);
+    }
+
+    #[Required]
+    public function setAuthorizationChecker(AuthorizationCheckerInterface $authorizationChecker): void
+    {
+        $this->authorizationChecker = $authorizationChecker;
+    }
+
+    /**
+     * A session is its participants': the conversation's voter is asked
+     * before the form is built, so that it is neither drawn nor saved for
+     * anyone else — the page that shows it and the post that saves it both
+     * come through here.
+     */
+    public function createForm(
+        $data = null,
+        array $options = []
+    ): FormInterface {
+        if ($data instanceof AgentConversation && ! $this->authorizationChecker->isGranted(AbstractEntityVoter::EDIT, $data)) {
+            throw new AccessDeniedException('Access denied for this session.');
+        }
+
+        return parent::createForm($data, $options);
     }
 
     public function onValid(FormInterface $form): void
