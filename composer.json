@@ -1,6 +1,6 @@
 {
   "name": "wexample/symfony-ai-conversation",
-  "version": "16.0.11",
+  "version": "17.0.0",
   "type": "library",
   "license": "MIT",
   "autoload": {
@@ -25,14 +25,14 @@
     "doctrine/orm": "^3.0",
     "symfony/scheduler": "^7.4 || ^8.0",
     "symfony/uid": ">=6.2",
-    "wexample/php-pseudocode": ">=3.1.0",
+    "wexample/php-pseudocode": ">=3.2.0",
     "wexample/symfony-ai": ">=13.0.0",
-    "wexample/symfony-api": ">=27.0.0",
-    "wexample/symfony-conversation": ">=11.0.0",
-    "wexample/symfony-design-system": ">=63.0.0",
-    "wexample/symfony-forms": ">=25.0.0",
-    "wexample/symfony-helpers": ">=20.1.0",
-    "wexample/symfony-live": ">=5.8.0",
+    "wexample/symfony-api": ">=28.0.0",
+    "wexample/symfony-conversation": ">=12.0.0",
+    "wexample/symfony-design-system": ">=64.0.0",
+    "wexample/symfony-forms": ">=26.0.0",
+    "wexample/symfony-helpers": ">=21.0.0",
+    "wexample/symfony-live": ">=5.9.0",
     "wexample/symfony-pseudocode": ">=4.0.2"
   },
   "require-dev": {
