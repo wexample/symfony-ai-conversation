@@ -15,6 +15,8 @@ An engine adds its own kind under `AgentConversation`: `ClaudeConversation` here
 
 A line of an engine says who said it — `speaker`: `agent`, `user`, none — and is written by its author (`AgentConversationService::authorFor`): the agent's participant, the person holding the conversation (the first who joined), nobody for the conversation's own line. `MessageHydrator` and `ClaudeTranscriptReader` carry `speaker` both ways.
 
+An agent may be a user too (`ConversationAgent::getUser()`), so that it stands wherever one does — an author, an addressee —: the application gives it an account nobody signs in to (*Automated accounts*, symfony-user), removed with it.
+
 ## What runs on it
 
 - The chat, `vue/collection/chat/message-chat`, on the design system's `abstract-agent-chat`: the agent's tool calls run in the page and are answered through `ToolResultController`; the server's tools are answered by `AgentBackToolListener`, as the person holding the conversation.
