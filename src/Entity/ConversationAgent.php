@@ -8,6 +8,7 @@ use Wexample\Pseudocode\Attribute\PseudocodeExport;
 use Wexample\SymfonyAiConversation\Repository\AgentRepository;
 use Wexample\SymfonyApi\Attribute\ApiEntity;
 use Wexample\SymfonyHelpers\Entity\AbstractEntity;
+use Wexample\SymfonyHelpers\Entity\Interfaces\UserEntityInterface;
 use Wexample\SymfonyHelpers\Entity\Traits\HasDescriptionTrait;
 use Wexample\SymfonyHelpers\Entity\Traits\HasNameTrait;
 
@@ -52,6 +53,14 @@ class ConversationAgent extends AbstractEntity
     protected ?ConversationModel $model = null;
 
     /**
+     * The account it is a user by — an author, an addressee —, which nobody
+     * signs in to. The application gives it one or not; it goes with the agent.
+     */
+    #[ORM\OneToOne(targetEntity: UserEntityInterface::class, cascade: ['persist', 'remove'])]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    protected ?UserEntityInterface $user = null;
+
+    /**
      * @param string|null $path the declaration of an app's agent
      * @param Uuid|null   $id   the identity wex gives an agent it ships, which has no path
      */
@@ -91,6 +100,18 @@ class ConversationAgent extends AbstractEntity
     public function setQualifiedName(?string $qualifiedName): self
     {
         $this->qualifiedName = $qualifiedName;
+
+        return $this;
+    }
+
+    public function getUser(): ?UserEntityInterface
+    {
+        return $this->user;
+    }
+
+    public function setUser(?UserEntityInterface $user): self
+    {
+        $this->user = $user;
 
         return $this;
     }
