@@ -49,6 +49,14 @@ class ClaudeConversation extends AgentConversation
         return $this->path;
     }
 
+    /** Where its record sits now: a directory moved takes it along, its identity kept. */
+    public function setPath(string $path): static
+    {
+        $this->path = $path;
+
+        return $this;
+    }
+
     public function getSdkId(): ?string
     {
         return $this->sdkId;
