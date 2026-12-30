@@ -76,6 +76,17 @@ class ClaudeTranscriptReaderTest extends TestCase
         $this->assertSame(12, $messages[1][MessageHydrator::KEY_TOKENS]);
     }
 
+    public function testLinesTheEngineWroteAsTheUserAreLeft(): void
+    {
+        $messages = $this->read([
+            json_encode(['type' => 'user', 'uuid' => 'u-1', 'isCompactSummary' => true, 'message' => ['content' => 'Summary']]),
+            json_encode(['type' => 'user', 'uuid' => 'u-2', 'isMeta' => true, 'message' => ['content' => 'Caveat']]),
+            json_encode(['type' => 'user', 'uuid' => 'u-3', 'message' => ['content' => 'Hello']]),
+        ]);
+
+        $this->assertSame(['u-3'], array_column($messages, MessageHydrator::KEY_PROVIDER_MESSAGE_IDENTIFIER));
+    }
+
     public function testBlankPartialAndScalarLinesAreSkipped(): void
     {
         $messages = $this->read([

@@ -88,6 +88,12 @@ final readonly class ClaudeTranscriptReader
             return null;
         }
 
+        // Written under the reader's name and by no one: what the engine tells
+        // itself, the summary it goes on from once the conversation is compacted.
+        if (($line['isMeta'] ?? false) || ($line['isCompactSummary'] ?? false)) {
+            return null;
+        }
+
         $body = $this->body($line);
 
         if ('' === $body) {
