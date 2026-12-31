@@ -47,8 +47,11 @@ final readonly class SessionHydrator
             $session->setDateCreated($dateCreated);
         }
 
+        $name = $values[self::KEY_NAME] ?? null;
+
         return $session
-            ->setTitle($values[self::KEY_NAME] ?? null)
+            // Named from a terminal as well, which counts no letters.
+            ->setTitle(null === $name ? null : mb_substr($name, 0, 255))
             ->setAgentName($values[self::KEY_AGENT_NAME] ?? '')
             ->setAgent($this->agent($values[self::KEY_AGENT_ID] ?? null))
             ->setModel($this->model($values[self::KEY_MODEL] ?? null))
